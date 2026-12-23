@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SwasthyaDesk — Multilingual Clinic Voice AI</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --line: #e2e8f0; --brand: #0f766e; --brand-soft: #f0fdfa; --danger: #dc2626; --danger-soft: #fef2f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #0f172a; color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; color: #94a3b8; font-size: 13px; }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1e293b; color: #5eead4; }
+  main { max-width: 1180px; margin: 24px auto; padding: 0 20px 60px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  h2 { margin: 0 0 12px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  button { cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 7px 11px; font: inherit; font-size: 12.5px; font-weight: 600; }
+  button:hover { border-color: var(--brand); color: var(--brand); }
+  button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+  button.danger { border-color: #fecaca; color: var(--danger); background: var(--danger-soft); }
+  .chat-log { height: 290px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #f8fafc; margin-bottom: 10px; }
+  .msg { margin-bottom: 10px; padding: 9px 12px; border-radius: 9px; max-width: 90%; }
+  .msg.caller { background: #e0f2fe; margin-left: auto; }
+  .msg.assistant { background: #fff; border: 1px solid var(--line); }
+  .msg.emergency { background: var(--danger-soft); border: 1px solid #fca5a5; color: #991b1b; font-weight: 600; }
+  .meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
+  .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--brand-soft); color: var(--brand); }
+  .badge.cancelled { background: #f1f5f9; color: #64748b; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SwasthyaDesk — Multilingual Clinic Voice AI</h1>
+    <p id="clinic-meta">Twilio ConversationRelay + Google Gemini · English · हिंदी · मराठी · ગુજરાતી</p>
+  </div>
+  <span class="pill" id="status-pill">Loading...</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Live Multilingual Call Simulator <button onclick="resetCall()">New Call</button></h2>
+    <div class="chips">
+      <button onclick="sendPreset('Hi, I need a pediatrics slot tomorrow at 10:30 AM. My name is Rohan Shah.')">EN Booking</button>
+      <button onclick="sendPreset('नमस्ते, मुझे कल सुबह 11:30 बजे डॉक्टर के साथ अपॉइंटमेंट चाहिए। मेरा नाम अमित वर्मा है।')">हिंदी Booking</button>
+      <button onclick="sendPreset('नमस्कार, मला उद्या दुपारी 2:00 वाजता कार्डिओलॉजी अपॉइंटमेंट हवी आहे. माझे नाव प्रिया जोशी आहे.')">मराठी Booking</button>
+      <button onclick="sendPreset('નમસ્તે, મારે આવતીકાલે 3:30 PM વાગ્યે એપોઈન્ટમેન્ટ જોઈએ છે. મારું નામ દેવ પટેલ છે.')">ગુજરાતી Booking</button>
+      <button class="danger" onclick="sendPreset('मेरा नाम राज है, मुझे अभी सीने में तेज दर्द हो रहा है और सांस नहीं आ रही')">Emergency 108 Test</button>
+    </div>
+    <div class="chat-log" id="chat-log"></div>
+    <div class="row">
+      <input id="msg-input" placeholder="Speak/type in English, Hindi, Marathi, or Gujarati..." onkeydown="if(event.key==='Enter') sendMsg()" />
+      <button class="primary" onclick="sendMsg()">Send Turn</button>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--line);margin:18px 0 14px" />
+    <h2>Live Outbound Test Call (Twilio)</h2>
+    <div class="row">
+      <input id="phone-input" placeholder="+91XXXXXXXXXX or +1XXXXXXXXXX" />
+      <button class="primary" onclick="triggerCall()">Call Me Now</button>
+    </div>
+    <p id="call-status" style="margin:8px 0 0;font-size:12.5px;color:var(--muted)"></p>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Confirmed Appointments <button onclick="refreshDashboard()">Refresh</button></h2>
+      <table>
+        <thead>
+          <tr><th>Code</th><th>Patient</th><th>Doctor</th><th>Date & Time</th><th>Lang</th><th>Status</th></tr>
+        </thead>
+        <tbody id="appt-body"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Clinic Doctors & Consultation Fees</h2>
+      <table>
+        <thead>
+          <tr><th>Doctor</th><th>Specialty</th><th>Fee</th><th>Languages</th></tr>
+        </thead>
+        <tbody id="doc-body"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script>
+  let callSid = 'SIM-' + Math.random().toString(36).slice(2, 9);
+
+  function resetCall() {
+    callSid = 'SIM-' + Math.random().toString(36).slice(2, 9);
+    document.getElementById('chat-log').innerHTML = '';
+  }
+
+  function appendMsg(role, text, meta, isEmergency) {
+    const log = document.getElementById('chat-log');
+    const div = document.createElement('div');
+    div.className = 'msg ' + (isEmergency ? 'emergency' : role);
+    div.innerHTML = `<div class="meta">${meta}</div><div>${text}</div>`;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function sendPreset(text) {
+    document.getElementById('msg-input').value = text;
+    await sendMsg();
+  }
+
+  async function sendMsg() {
+    const input = document.getElementById('msg-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    appendMsg('caller', text, 'Caller (' + callSid + ')', false);
+
+    const res = await fetch('/api/simulate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ call_sid: callSid, message: text })
+    });
+    const data = await res.json();
+    appendMsg('assistant', data.reply, `SwasthyaDesk · ${data.twilio_locale} · ${data.mode}`, data.is_emergency);
+    await refreshDashboard();
+  }
+
+  async function triggerCall() {
+    const to = document.getElementById('phone-input').value.trim();
+    const out = document.getElementById('call-status');
+    if (!to) { out.textContent = 'Enter an E.164 phone number first.'; return; }
+    out.textContent = 'Placing Twilio call...';
+    const res = await fetch('/api/outbound-call', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ to_number: to })
+    });
+    const data = await res.json();
+    out.textContent = res.ok ? `Call placed! Call SID: ${data.call_sid}` : (data.detail || 'Call failed');
+  }
+
+  async function refreshDashboard() {
+    const res = await fetch('/api/dashboard');
+    const d = await res.json();
+    document.getElementById('clinic-meta').textContent = `${d.clinic.name} · ${d.clinic.hours}`;
+    document.getElementById('status-pill').textContent =
+      (d.clinic.gemini_configured ? 'Gemini Live' : 'Local Fallback') + ' · ' +
+      (d.clinic.twilio_configured ? d.clinic.twilio_phone_number : 'Twilio Simulator');
+
+    document.getElementById('appt-body').innerHTML = d.appointments.length
+      ? d.appointments.map(a => `<tr>
+          <td><b>${a.confirmation_code}</b></td>
+          <td>${a.patient_name}</td>
+          <td>${a.doctor_name}<br><span style="color:var(--muted);font-size:11.5px">${a.specialty}</span></td>
+          <td>${a.visit_date} · ${a.slot_time}</td>
+          <td><span class="badge">${a.language.toUpperCase()}</span></td>
+          <td><span class="badge ${a.status === 'cancelled' ? 'cancelled' : ''}">${a.status}</span></td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" style="color:var(--muted)">No appointments booked yet. Click a language preset on the left to test!</td></tr>';
+
+    document.getElementById('doc-body').innerHTML = d.doctors.map(doc => `<tr>
+      <td><b>${doc.name}</b></td><td>${doc.specialty}</td><td>₹${doc.fee_inr}</td><td>${doc.languages}</td>
+    </tr>`).join('');
+  }
+
+  refreshDashboard();
+</script>
+</body>
+</html>
