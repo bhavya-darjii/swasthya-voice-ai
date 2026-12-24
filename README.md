@@ -53,12 +53,15 @@ uvicorn app.main:app --reload --port 8000
 
 Open `http://localhost:8000` for the Live Clinic Dashboard & Multilingual Simulator.
 
-## Connecting a Live Twilio Number
+## Connecting a Live Twilio Number (1-Click WebSocket Deploy)
 
-1. Expose port `8000` with HTTPS (`ngrok http 8000`, Railway, Render, or Cloud Run) and set `PUBLIC_HOST` in `.env`.
-2. In the **Twilio Console → Phone Numbers → Active Numbers**, set **"A call comes in"** webhook to:
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/bhavya-darjii/swasthya-voice-ai)
+
+1. Click **Deploy to Render** above (or import `bhavya-darjii/swasthya-voice-ai` in Railway / Cloud Run, or run `ngrok http 8000` locally) so `/ws/relay` gets persistent HTTPS/WSS WebSockets.
+2. Add your `GEMINI_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, and `PUBLIC_HOST` (e.g. `swasthya-voice-ai.onrender.com`) in the host's Environment Variables.
+3. In the **Twilio Console → Phone Numbers → Active Numbers**, set **"A call comes in"** webhook to:
    - `https://<your-public-host>/twilio/voice` (`HTTP POST`)
-3. Call your Twilio number and speak in English, Hindi, Marathi, or Gujarati — or enter your number in the Dashboard's **Live Outbound Test Call** box.
+4. Call your Twilio number and speak in English, Hindi, Marathi, or Gujarati — or enter your number in the Dashboard's **Live Outbound Test Call** box.
 
 ## Running Tests
 

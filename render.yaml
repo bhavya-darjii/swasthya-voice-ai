@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: swasthya-voice-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_PHONE_NUMBER
+        sync: false
+      - key: PUBLIC_HOST
+        sync: false
+      - key: CLINIC_NAME
+        value: Arogya Seva Polyclinic, Mumbai
+      - key: CLINIC_ADDRESS
+        value: Plot 14, SV Road, Andheri West, Mumbai 400058
+      - key: CLINIC_HOURS
+        value: Mon-Sat 9:00 AM - 8:00 PM IST
